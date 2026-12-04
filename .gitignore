@@ -4,3 +4,4 @@ coverage/
 public/fonts/
 *.local
 .DS_Store
+.vercel/

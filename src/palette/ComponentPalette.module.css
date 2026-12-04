@@ -79,3 +79,9 @@
   font-weight: 500;
   text-align: center;
 }
+
+/* Skip layout and paint for tiles scrolled out of view. */
+.tile {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}

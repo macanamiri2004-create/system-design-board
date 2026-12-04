@@ -2,7 +2,10 @@
   display: grid;
   justify-items: start;
   gap: var(--s-3);
-  max-width: 520px;
+  align-content: start;
+  grid-template-columns: minmax(0, 560px);
+  height: 100%;
+  overflow-y: auto;
   padding: clamp(24px, 8vh, 96px) clamp(16px, 6vw, 72px);
   animation: rise-in 240ms var(--ease) both;
 }
@@ -41,6 +44,11 @@
   margin: 0 0 var(--s-2);
   max-width: 60ch;
   color: var(--pencil);
+}
+
+.templates {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  width: 100%;
 }
 
 .actions {

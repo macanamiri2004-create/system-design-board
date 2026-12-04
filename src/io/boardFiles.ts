@@ -1,4 +1,3 @@
-import { loadFromBlob, MIME_TYPES, serializeAsJSON } from "@excalidraw/excalidraw";
 import type { ImportedDataState } from "@excalidraw/excalidraw/data/types";
 import { putFiles } from "../storage/files";
 import type { StoredFile, StoredScene } from "../types";
@@ -7,7 +6,7 @@ export const BOARD_FILE_ACCEPT = ".excalidraw,.json,.png,.svg,application/vnd.ex
 
 /** True for files that hold a whole Excalidraw scene (as opposed to a sketch image). */
 export function isBoardFile(file: { name: string; type: string }): boolean {
-  return /\.excalidraw$/i.test(file.name) || file.type === MIME_TYPES.excalidraw;
+  return /\.excalidraw$/i.test(file.name) || file.type === "application/vnd.excalidraw+json";
 }
 
 export function boardNameFromFile(fileName: string): string {
@@ -19,6 +18,8 @@ export function boardNameFromFile(fileName: string): string {
  * Images in the file are added to the sketch shelf.
  */
 export async function readBoardFile(file: File): Promise<{ name: string; scene: StoredScene }> {
+  // Loaded on demand so the app shell doesn't pull the whole editor into its first download.
+  const { loadFromBlob, serializeAsJSON } = await import("@excalidraw/excalidraw");
   const restored = await loadFromBlob(file, null, null);
   await putFiles(Object.values(restored.files ?? {}) as StoredFile[]);
   const data = JSON.parse(serializeAsJSON(restored.elements, restored.appState, {}, "local")) as ImportedDataState;
@@ -46,6 +47,23 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/** Longest side of a saved PNG. Browsers fail to encode much beyond this. */
+export const MAX_PNG_SIDE = 8192;
+
+/** Twice the drawing's size so text stays sharp, reduced only for very large boards. */
+export function pngScale(width: number, height: number): number {
+  return Math.min(2, MAX_PNG_SIDE / Math.max(width, height, 1));
+}
+
+/** The board name as a file name, without the characters Windows and macOS refuse. */
+export function pngFileName(boardName: string): string {
+  const safe = boardName
+    .replace(/[<>:"/\\|?*]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[. ]+|[. ]+$/g, "");
+  return `${safe || "board"}.png`;
 }
 
 export function backupFileName(now = new Date()): string {

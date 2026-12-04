@@ -1,5 +1,6 @@
-import { Monitor, Moon, PanelLeft, Sun } from "lucide-react";
-import { useState } from "react";
+import { ImageDown, Monitor, Moon, PanelLeft, Sun } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import type { StatusStore } from "../board/statusStore";
 import { nextThemePref } from "../hooks/useTheme";
 import { StorageError } from "../storage/errors";
 import type { BoardMeta, SaveStatus, ThemePref } from "../types";
@@ -8,12 +9,13 @@ import styles from "./TopBar.module.css";
 
 type Props = {
   board: BoardMeta | null;
-  status: SaveStatus;
+  statusStore: StatusStore;
   railOpen: boolean;
   themePref: ThemePref;
   onToggleRail(): void;
   onRename(name: string): void;
   onCycleTheme(): void;
+  onSavePng(): void;
 };
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -36,8 +38,9 @@ function statusText(status: SaveStatus): string {
   }
 }
 
-export function TopBar({ board, status, railOpen, themePref, onToggleRail, onRename, onCycleTheme }: Props) {
+export function TopBar({ board, statusStore, railOpen, themePref, onToggleRail, onRename, onCycleTheme, onSavePng }: Props) {
   const [editing, setEditing] = useState(false);
+  const status = useSyncExternalStore(statusStore.subscribe, statusStore.get);
   const ThemeIcon = THEME_ICON[themePref];
   const isError = status.kind === "error" || status.kind === "load-error";
   const text = board ? statusText(status) : "";
@@ -90,15 +93,22 @@ export function TopBar({ board, status, railOpen, themePref, onToggleRail, onRen
         {isError ? text : ""}
       </span>
 
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label={`Theme: ${themePref}. Switch to ${nextThemePref(themePref)}`}
-        title={`Theme: ${themePref}`}
-        onClick={onCycleTheme}
-      >
-        <ThemeIcon size={18} aria-hidden />
-      </button>
+      <div className={styles.actions}>
+        {board && (
+          <button type="button" className="icon-btn" aria-label="Save as PNG" title="Save as PNG" onClick={onSavePng}>
+            <ImageDown size={18} aria-hidden />
+          </button>
+        )}
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={`Theme: ${themePref}. Switch to ${nextThemePref(themePref)}`}
+          title={`Theme: ${themePref}`}
+          onClick={onCycleTheme}
+        >
+          <ThemeIcon size={18} aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }

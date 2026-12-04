@@ -2,15 +2,19 @@ const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numer
 const dayYearFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const relativeFormat = new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "narrow" });
 
-/** "Sketch Oct 24", then "Sketch Oct 24 (2)", "Sketch Oct 24 (3)", … */
-export function nextBoardName(existing: readonly string[], now: Date): string {
-  const base = `Sketch ${dayFormat.format(now)}`;
+/** `base`, or "base (2)", "base (3)", … when it's already taken. */
+export function uniqueName(base: string, existing: readonly string[]): string {
   const taken = new Set(existing);
   if (!taken.has(base)) return base;
   for (let n = 2; ; n++) {
     const candidate = `${base} (${n})`;
     if (!taken.has(candidate)) return candidate;
   }
+}
+
+/** "Sketch Oct 24", then "Sketch Oct 24 (2)", "Sketch Oct 24 (3)", … */
+export function nextBoardName(existing: readonly string[], now: Date): string {
+  return uniqueName(`Sketch ${dayFormat.format(now)}`, existing);
 }
 
 /** Compact past-relative time for metadata: "just now", "2m ago", "3h ago", "yesterday", "4d ago", "Oct 24". */

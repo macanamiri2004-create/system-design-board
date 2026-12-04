@@ -159,7 +159,14 @@ export function SketchShelf({ onInsert }: Props) {
                       e.dataTransfer.effectAllowed = "copy";
                     }}
                   >
-                    <img className={styles.thumb} src={file.dataURL} alt="" draggable={false} />
+                    <img
+                      className={styles.thumb}
+                      src={file.thumb ?? file.dataURL}
+                      alt=""
+                      draggable={false}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <span className={`mono ${styles.name}`}>{label}</span>
                   </button>
                   {!used.has(file.id) && (

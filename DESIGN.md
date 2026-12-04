@@ -59,6 +59,8 @@ These are fills for system-design components placed from the palette. They are t
 - **Compute Tint** (`#B2F2BB`) — Service, Worker pool, Auth service.
 - **Data Tint** (`#FFEC99`) — Database, Cache, Object storage, Search index.
 - **Async Tint** (`#FFC9C9`) — Message queue, Event stream.
+- **AI Tint** (`#D0BFFF`) — LLM, Model server, AI agent, Feature store.
+- **Operations Tint** (`#FFD8A8`) — Monitoring, Logging, CI/CD pipeline, Secrets manager.
 - **External** (no fill, dotted Marker Ink stroke) — Third-party APIs.
 - **Boundary Grey** (`#868E96`, dashed, no fill) — Region, VPC, or trust boundaries.
 
@@ -90,7 +92,7 @@ Paragraph copy (empty states, dialogs) is capped at 60ch.
 
 ## 4. Component Stylings
 
-- **Top bar** — 52px tall, Pure Sheet, 1px Ruled Line along the bottom. Left: rail toggle (icon button), then the board name as inline-editable text (click to edit, Enter to commit, Escape to revert, empty input reverts). Right: save status in Geist Mono ("Saved 14:05", "Saving", or "Not saved, retrying" in Brick Red), then the theme toggle.
+- **Top bar** — 52px tall, Pure Sheet, 1px Ruled Line along the bottom. Left: rail toggle (icon button), then the board name as inline-editable text (click to edit, Enter to commit, Escape to revert, empty input reverts). Right: save status in Geist Mono ("Saved 14:05", "Saving", or "Not saved, retrying" in Brick Red), then Save as PNG and the theme toggle.
 - **Board rail** — 264px wide, Pure Sheet, 1px Ruled Line on its right edge. Top: search input, then a full-width primary "New board" button. Below: a flat list, not cards. Each row is 64px tall: a 4:3 thumbnail (56px wide, 1px Ruled Line border, 6px radius), the board name, and the updated time in mono. The active row gets a Teal Wash background and a 600-weight name. Row actions (Rename, Duplicate, Delete) live behind a kebab button that shows on hover and on keyboard focus.
 - **Buttons** —
   - Primary: Blueprint Teal fill, white text, 36px tall, 8px radius, 14px/500.
@@ -98,13 +100,14 @@ Paragraph copy (empty states, dialogs) is capped at 60ch.
   - Destructive: Brick Red fill, white text. Used only in the delete-confirm dialog.
   - Icon: 36px visual square with a 44px hit area.
   - All buttons: `translateY(1px)` on active as tactile push feedback. No glow, no gradient, no shadow.
-- **Palette tiles** — Two-column grid inside Excalidraw's docked sidebar. Each tile is square, with a 1px Ruled Line border and 10px radius. The preview is the component's actual hand-drawn rendering (generated with `exportToSvg`, so it always matches what lands on the canvas), with the caption below. On hover the border darkens to `rgba(24, 24, 27, 0.3)` and the preview lifts 2px. Tiles are grouped under tier section labels: Edge, Compute, Data, Async, External, Layout.
+- **Palette tiles** — Two-column grid inside Excalidraw's docked sidebar. Each tile is square, with a 1px Ruled Line border and 10px radius. The preview is the component's actual hand-drawn rendering (generated with `exportToSvg`, so it always matches what lands on the canvas), with the caption below. On hover the border darkens to `rgba(24, 24, 27, 0.3)` and the preview lifts 2px. A search field sits above them. Tiles are grouped under tier section labels: Edge, Compute, Data, Async, AI, Operations, External, Layout.
+- **Template list** — A flat list of ready-made architectures, each a name and one line of description. It appears in the sidebar and on the first-run screen.
 - **Sketch shelf tiles** — Same grid as the palette. The image is cropped to a 4:3 tile with `object-fit: cover`. A remove button shows only when no board uses that sketch.
 - **Inputs** — 36px tall, 1px Ruled Line border, 8px radius, Pure Sheet fill. Focus shows a 2px Blueprint Teal ring at 1px offset. A label sits above when one is needed; the rail search uses a visually hidden label. Errors appear below in Brick Red, 12px.
 - **Dialogs** — Pure Sheet, 14px radius, max-width 420px, shadow `0 12px 32px -8px rgba(24, 24, 27, 0.18)` (tinted to Zinc, never pure black). The title states the consequence ("Delete 'Checkout flow'? This can't be undone."). Buttons are right-aligned, with the cancel action first.
 - **Loaders** — Skeleton rows in the rail (thumbnail block plus two text bars) with a shimmer. While a board loads, the canvas area shows Drafting Paper with a faint dot grid. No spinners anywhere.
 - **Empty states** —
-  - *No boards yet:* a left-aligned composition in the upper-left third of the canvas area, max-width 520px. It holds a small static hand-drawn sample (client, then service, then database, joined by arrows), one line of copy, "Sketch your first architecture", and one primary button, "New board".
+  - *No boards yet:* a left-aligned composition in the upper-left third of the canvas area, max-width 520px. It holds a small static hand-drawn sample (client, then service, then database, joined by arrows), one line of copy, "Sketch your first architecture", and one primary button, "New board". The template list follows, under it.
   - *Empty board:* Excalidraw's WelcomeScreen with custom center copy: "Drag a component from the palette, or drop a photo of a paper sketch."
   - *Empty sketch shelf:* a dashed Ruled Line drop zone reading "Drop scans or photos of your sketches" plus a ghost "Choose files" button.
   - *No search results:* "No boards match '{query}'" with a ghost "Clear search" button.
@@ -116,7 +119,7 @@ Paragraph copy (empty states, dialogs) is capped at 60ch.
 
 - **Shell grid:** `grid-template-columns: var(--rail-w, 264px) minmax(0, 1fr)` and `grid-template-rows: 52px minmax(0, 1fr)`, at `min-height: 100dvh` (never `h-screen` or `100vh`). The rail spans both rows; the top bar and canvas share the right column.
 - **Canvas cell:** must always have a non-zero width and height. Excalidraw renders nothing in a zero-sized container.
-- **Component palette and sketch shelf:** live in a single Excalidraw `Sidebar` (docked on the right on desktop) with two tabs, so they never fight Excalidraw's own floating toolbars.
+- **Component palette and sketch shelf:** live with the templates in a single Excalidraw `Sidebar` (docked on the right on desktop) with three tabs, so they never fight Excalidraw's own floating toolbars.
 - **Spacing scale:** 4px base. Use 4, 8, 12, 16, 24, 32. Rail inner padding 12px. Sidebar inner padding 12px.
 - **Radii:** 6px (thumbnails), 8px (buttons, inputs), 10px (tiles), 14px (dialogs).
 - **Full-bleed:** the shell is not max-width contained. It is a tool and the canvas takes every pixel. Only dialogs and the empty-state composition are width-capped.
