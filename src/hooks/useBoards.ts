@@ -41,13 +41,25 @@ export function useBoards() {
     async (ids: readonly BoardId[]) => {
       try {
         const found = await getThumbnails(ids);
-        setThumbnails((prev) => ({ ...prev, ...found }));
+        setThumbnails((prev) => {
+          const next = { ...prev };
+          for (const id of ids) delete next[id];
+          return { ...next, ...found };
+        });
       } catch (err) {
         fail(err, "getThumbnails");
       }
     },
     [fail],
   );
+
+  /** Applies one saved board's new meta without re-reading the whole list. */
+  const touch = useCallback((meta: BoardMeta) => {
+    setBoards((prev) =>
+      prev ? prev.map((b) => (b.id === meta.id ? meta : b)).sort((a, b) => b.updatedAt - a.updatedAt) : prev,
+    );
+    setError(null);
+  }, []);
 
   const select = useCallback((id: BoardId | null) => {
     setActiveId(id);
@@ -77,10 +89,11 @@ export function useBoards() {
   }, [fail, refreshThumbnails]);
 
   const create = useCallback(
-    async (opts?: { name?: string; scene?: StoredScene }) => {
+    async (opts?: { name?: string; scene?: StoredScene; onCreated?: (meta: BoardMeta) => void }) => {
       try {
         const meta = await createBoard(opts);
         await refresh();
+        opts?.onCreated?.(meta);
         select(meta.id);
         return meta;
       } catch (err) {
@@ -144,6 +157,7 @@ export function useBoards() {
     loading: boards === null,
     refresh,
     refreshThumbnails,
+    touch,
     select,
     create,
     rename,

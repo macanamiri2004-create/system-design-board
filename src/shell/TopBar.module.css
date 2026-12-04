@@ -13,6 +13,11 @@
   min-width: 0;
 }
 
+.actions {
+  display: flex;
+  gap: var(--s-1);
+}
+
 .nameButton {
   display: block;
   max-width: 100%;

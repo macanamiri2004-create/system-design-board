@@ -1,15 +1,18 @@
 import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { TemplateList } from "../templates/TemplateList";
+import type { Template } from "../templates/templates";
 import styles from "./EmptyState.module.css";
 
 type Props = {
   onCreate(): void;
   onRestore(): void;
+  onTemplate(template: Template): void;
   /** Optional static sample drawing shown above the copy. */
   sample?: ReactNode;
 };
 
-export function EmptyState({ onCreate, onRestore, sample }: Props) {
+export function EmptyState({ onCreate, onRestore, onTemplate, sample }: Props) {
   return (
     <section className={styles.wrap} aria-labelledby="empty-title">
       <div className={styles.sample} aria-hidden>
@@ -31,6 +34,8 @@ export function EmptyState({ onCreate, onRestore, sample }: Props) {
           Restore from backup
         </button>
       </div>
+      <h2 className="section-label">Or start from a template</h2>
+      <TemplateList onPick={onTemplate} className={styles.templates} />
     </section>
   );
 }

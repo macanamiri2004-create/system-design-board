@@ -1,17 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BoardCanvas, type BoardCanvasHandle } from "./board/BoardCanvas";
-import type { SavedKind } from "./board/useAutosave";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import type { BoardCanvasHandle } from "./board/BoardCanvas";
+import { createStatusStore } from "./board/statusStore";
+import type { SavedEvent } from "./board/useAutosave";
 import { useBoards } from "./hooks/useBoards";
 import { useTheme } from "./hooks/useTheme";
 import { BOARD_FILE_ACCEPT, backupFileName, downloadBlob, pickFile, readBoardFile } from "./io/boardFiles";
+import { uniqueName } from "./lib/naming";
 import { readPref, writePref } from "./lib/prefs";
-import { SampleDiagram } from "./palette/SampleDiagram";
+import { useStableCallback } from "./lib/useStableCallback";
 import { BoardRail } from "./shell/BoardRail";
 import { EmptyState } from "./shell/EmptyState";
 import { TopBar } from "./shell/TopBar";
 import { createBackup, parseBackup, restoreBackup } from "./storage/backup";
 import { StorageError } from "./storage/errors";
-import type { BoardId, SaveStatus } from "./types";
+import type { Template } from "./templates/templates";
+import type { BoardId } from "./types";
+
+// The editor is by far the largest part of the app, so the shell paints without waiting for it.
+// The download still starts right away, alongside the first IndexedDB reads.
+const canvasModule = import("./board/BoardCanvas");
+const BoardCanvas = lazy(() => canvasModule.then((m) => ({ default: m.BoardCanvas })));
+const SampleDiagram = lazy(() => import("./palette/SampleDiagram").then((m) => ({ default: m.SampleDiagram })));
 
 const RAIL_KEY = "sdb.railOpen";
 const PERSIST_KEY = "sdb.persistRequested";
@@ -41,10 +50,11 @@ export function App() {
   const canvasRef = useRef<BoardCanvasHandle>(null);
   const railRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [status, setStatus] = useState<SaveStatus>({ kind: "idle" });
+  const [statusStore] = useState(createStatusStore);
+  const [pendingTemplate, setPendingTemplate] = useState<{ boardId: BoardId; template: Template } | null>(null);
   const [railOpen, setRailOpen] = useState(initialRailOpen);
   const [railError, setRailError] = useState<string | null>(null);
-  const { active, activeId, refresh, refreshThumbnails, select, create, rename, duplicate, remove } = boards;
+  const { active, activeId, refresh, refreshThumbnails, touch, select, create, rename, duplicate, remove } = boards;
 
   // Ask once for persistent storage so the browser is less likely to evict boards under disk pressure.
   useEffect(() => {
@@ -106,12 +116,27 @@ export function App() {
 
   const onDuplicate = (id: BoardId) => void afterFlush(() => duplicate(id));
 
+  const onTemplate = (template: Template) => {
+    setRailError(null);
+    const name = uniqueName(
+      template.name,
+      (boards.boards ?? []).map((board) => board.name),
+    );
+    // Set before the board is selected: the canvas reads its template once, when it mounts.
+    void afterFlush(() => create({ name, onCreated: (meta) => setPendingTemplate({ boardId: meta.id, template }) }));
+    closeDrawer();
+  };
+
   const onSaved = useCallback(
-    (kind: SavedKind) => {
-      if (kind === "scene") void refresh();
-      else if (activeId) void refreshThumbnails([activeId]);
+    (event: SavedEvent) => {
+      if (event.kind === "scene") {
+        touch(event.meta);
+        setPendingTemplate((pending) => (pending?.boardId === event.meta.id ? null : pending));
+      } else {
+        void refreshThumbnails([event.boardId]);
+      }
     },
-    [activeId, refresh, refreshThumbnails],
+    [refreshThumbnails, touch],
   );
 
   const importBoard = useCallback(
@@ -159,6 +184,10 @@ export function App() {
     }
   }, [activeId, notify, refresh, select]);
 
+  const onImport = useStableCallback((file?: File) => void importBoard(file));
+  const onDownloadBackup = useStableCallback(() => void downloadBackup());
+  const onRestoreBackup = useStableCallback(() => void restoreFromBackup());
+
   const storageNotice =
     boards.error?.kind === "unavailable"
       ? "Boards can't be saved in this window."
@@ -188,33 +217,47 @@ export function App() {
       <header className="shell__top">
         <TopBar
           board={active}
-          status={status}
+          statusStore={statusStore}
           railOpen={railOpen}
           themePref={theme.pref}
           onToggleRail={() => setRail(!railOpen)}
           onRename={(name) => active && void rename(active.id, name)}
           onCycleTheme={theme.cycle}
+          onSavePng={() => canvasRef.current?.savePng()}
         />
       </header>
 
       <main className="shell__canvas">
-        {active ? (
-          <BoardCanvas
-            key={active.id}
-            ref={canvasRef}
-            board={active}
-            theme={theme.resolved}
-            onStatus={setStatus}
-            onSaved={onSaved}
-            onImportBoard={(file) => void importBoard(file)}
-            onDownloadBackup={() => void downloadBackup()}
-            onRestoreBackup={() => void restoreFromBackup()}
-          />
-        ) : boards.boards?.length === 0 ? (
-          <EmptyState onCreate={onCreate} onRestore={() => void restoreFromBackup()} sample={<SampleDiagram />} />
-        ) : (
-          <div className="canvas-loading" aria-label="Loading board" />
-        )}
+        <Suspense fallback={<div className="canvas-loading" aria-label="Loading board" />}>
+          {active ? (
+            <BoardCanvas
+              key={active.id}
+              ref={canvasRef}
+              boardId={active.id}
+              boardName={active.name}
+              theme={theme.resolved}
+              statusStore={statusStore}
+              initialTemplate={pendingTemplate?.boardId === active.id ? pendingTemplate.template : undefined}
+              onSaved={onSaved}
+              onImportBoard={onImport}
+              onDownloadBackup={onDownloadBackup}
+              onRestoreBackup={onRestoreBackup}
+            />
+          ) : boards.boards?.length === 0 ? (
+            <EmptyState
+              onCreate={onCreate}
+              onTemplate={onTemplate}
+              onRestore={onRestoreBackup}
+              sample={
+                <Suspense fallback={null}>
+                  <SampleDiagram />
+                </Suspense>
+              }
+            />
+          ) : (
+            <div className="canvas-loading" aria-label="Loading board" />
+          )}
+        </Suspense>
       </main>
     </div>
   );
